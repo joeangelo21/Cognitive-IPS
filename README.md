@@ -1,4 +1,4 @@
-Markdown# Cognitive-IPS
+
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.8+](https://img.shields.io/badge/Python-3.8%2B-3776AB.svg)](https://www.python.org/)
@@ -62,3 +62,21 @@ sudo python3 audit.py --enforce
 sudo python3 audit.py --no-llm
 Verification & Quality GatesBashpython3 test_scenarios.py
 Validates:Fast (t=1s), polite (-T2), stealth (-T1), and NULL/FIN/Xmas scan detection.Non-blocking behavior on legitimate clients, CDN transfers, and :443 SYN traffic.IPv6 /64 aggregation, protected prefix handling, and malformed IP rejection.Source/port tracking caps and nft add/delete/flush/enforce command synthesis.Ban audit log formatting, state restoration, lateral_slow_445, and beacon_4444.Repository Hygiene & ContributingKeep generated artifacts (.env, __pycache__/, local logs/dumps) out of version control via .gitignore.Run python3 test_scenarios.py and inspect git diff --stat prior to opening a PR or pushing to main.Treat README.md claims as a contract: update the threat model and limitations sections whenever detection windows, caps, or enforcement hooks change.LicenseLicensed under the MIT License.
+
+ModulesComponentResponsibilityKey Controlssentinel.pyPacket telemetryScapy capture, BPF early drop, rotated structured logsconfig.pyPolicy & boundsThresholds, allowlists, hostname -I self-protection, /64 aggregation, capsaudit.pyScoring & TUIMulti-scale scans, lateral_slow_445, beacon_4444, restore, rich UI, Ollama triagefirewall.pyData-plane enforcementinet cognitive_ips, blocklist4/blocklist6, timeout elements, dry-run/enforcetest_scenarios.pyRegression harnessCadences, benign traffic, IPv6 /64, memory caps, nft output, log recoveryDetection & ContainmentMulti-scale correlation: Covers fast bursts, low-and-slow scans (-T2/-T1 profiles), anomalous TCP flags (NULL, FIN, Xmas), SMB :445 bursts (lateral_slow_445), and periodic callbacks (beacon_4444).IPv6 normalization: Aggregates rotating IIDs into /64 keys outside protected prefixes and drops malformed addresses.False-positive & DoS guards: Checked against legitimate multi-port clients, high-rate CDN traffic, and :443 SYN bursts; enforces hard caps on tracked sources and per-source ports.Kernel-managed TTLs: Delegates ban expiration to nftables set timeouts (e.g., 3600s) and hydrates active state from audit logs on restart.Known LimitationsSimulation vs. line rate: test_scenarios.py validates logic and command synthesis, not NIC ring saturation, packet loss, or atomic nft failure modes.Prefix collateral: /64 aggregation mitigates IID rotation at the cost of wider blast radius on shared prefixes.Adversarial drift: Fixed caps and heuristic weights can degrade under distributed noise or heavy beacon jitter.Non-authoritative LLM path: Optional Ollama triage (qwen2.5-coder:3b) never overrides deterministic allowlists or acts as a formal verifier.Setup & UsageRequires Linux (nftables, iproute2), Python 3.8+, and CAP_NET_RAW / CAP_NET_ADMIN (or root) for live capture and enforcement.Bashsudo apt update && sudo apt install -y nftables iproute2
+pip install scapy requests rich
+Bash# 1. Capture
+sudo python3 sentinel.py --iface eth0
+
+# 2. Audit (dry-run default)
+sudo python3 audit.py
+
+# 3. Live enforcement
+sudo python3 audit.py --enforce
+
+# 4. Disable local LLM triage
+sudo python3 audit.py --no-llm
+
+# 5. Run regression suite
+python3 test_scenarios.py
+Contributing & HygieneExclude .env, __pycache__/, and local logs/dumps via .gitignore. Run python3 test_scenarios.py and check git diff --stat before pushing to main; keep this document aligned with any changes to windows, caps, or hooks.LicenseMIT License. See LICENSE.
